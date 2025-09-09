@@ -1,7 +1,6 @@
 $(document).ready(function game() {
 
 	function update () {
-
 		topBarrier = nextBarrier[0].children('.top');
 		botBarrier = nextBarrier[0].children('.bot');
 		Bird.top = bird.position().top;
@@ -26,15 +25,17 @@ $(document).ready(function game() {
 		$("#bg").addClass('stop');
 		birdAnim.addClass('stop');
 		clearInterval(tubeTimer);
-		clearInterval(gameTimer);
 		$("#result strong").html(points);
 		$("#points").fadeOut('fast');
 		$("#result").fadeIn('slow');
+		$(document).off('keydown', jump);
+
+		start = false;
 	}
 
 	function jump () {
-		bird.stop().animate({top: '-=100'},300).animate({top: '+=1000'},1500);
-		birdAnim.stop().animate({transform: 'rotate(-35deg'},300).animate({transform: 'rotate(155deg'},1500);
+		bird.stop(true).animate({top: '-=80'}, 200).animate({top: '+=1000'}, 1300);
+		birdAnim.stop(true).animate({transform: 'rotate(-35deg'}, 200).animate({transform: 'rotate(155deg'},1300);
 		sound('flap');
 	}
 
@@ -50,16 +51,11 @@ $(document).ready(function game() {
 		var botH = tubeH + delta*deltaH;
 		
 		
-		if (!start) {
-			nextBarrier.push(barrier);
-		} else {
-			start = false;
-		}
+		nextBarrier.push(barrier);
 		barrier.clone().insertAfter(barrier).children('.top').css({height: topH}).end().children('.bot').css({height: botH});
 		barrier.children().animate({right: '+=1500'}, 8000, function () {
 			$(this).parent().remove();
 		});
-		
 	}
 
 	function checkpoint () {
@@ -88,19 +84,23 @@ $(document).ready(function game() {
 			stop();
 		}
 	}
-	var topH = 0;
-	var botH = 0;
+
+	function updateGameState() {
+		if (!start) return;
+
+		update();
+		collisionCheck();
+		checkpoint();
+
+		requestAnimationFrame(updateGameState);
+	}
+
 	var cross = false;
 	var start = true;
 	var points = 0;
-	var gameEl = $('#game');
-	var gameElWidth = $('#game').width();
 	var gameElHeight = $('#game').height();
 	var nextBarrier = [$('.barrier')];
-	var barrier = $('.barrier');
-	var bg = $('#bg');
 	var tubeH = 200;
-	var TICK_RATE = 100;
 	var bird = $('#bird');
 	var birdAnim = $("#bird-anim");
 	var topBarrier = nextBarrier[0].children('.top');
@@ -113,41 +113,19 @@ $(document).ready(function game() {
 
 	var Barrier = {
 			topper : {
-				
 				topW : topBarrier.width()
 			},
 			botter : {
 				botH : botBarrier.height(),
 				botW : botBarrier.width()
-			}	
+			}
 	};
-	
-	
-	var tapped = false;
-	$(document).keyup(function() {
-		if (!tapped) {
-			jump();
-			tapped = true;
-			setTimeout(function() {
-				tapped = false;
-			}, 300);
-		}
-	});
-	
+
+	$(document).on('keydown', jump);
 
 	generateTubes();
-	var tubeTimer = setInterval(function () {
-		generateTubes();
-	},2000);
-		
-
-	var gameTimer = setInterval(function  () {
-		update();
-		collisionCheck();
-		checkpoint();
-	},TICK_RATE);
-
-
+	var tubeTimer = setInterval(generateTubes, 2000);
+	updateGameState();
 });
 
 
